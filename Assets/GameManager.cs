@@ -6,18 +6,25 @@ public class GameManager : MonoBehaviour
 {
     public GameObject[] Tetrominos;
     public float movementFrequency = 0.8f;
+    public GameObject gameOverPanel; 
+    
     private float passedTime = 0;
     private GameObject currentTetromino;
+    private bool isGamePaused = true;
+    private bool isGameOver = false;
 
-    // Start is called before the first frame update
     void Start()
     {
-        SpawnTetromino();
+        if (gameOverPanel != null)
+        {
+            gameOverPanel.SetActive(false);
+        }
     }
 
-    // Update is called once per frame
     void Update()
     {
+        if (isGamePaused || isGameOver) return;
+
         passedTime += Time.deltaTime;
         if (passedTime >= movementFrequency)
         {
@@ -25,6 +32,50 @@ public class GameManager : MonoBehaviour
             MoveTetromino(Vector3.down);
         }
         UserInput();
+    }
+
+    public void PauseGame()
+    {
+        isGamePaused = true;
+    }
+
+    public void StartGame()
+    {
+        isGamePaused = false;
+        isGameOver = false;
+        SpawnTetromino();
+    }
+
+    public void RestartGame()
+    {
+        GridScript gridScript = GetComponent<GridScript>();
+        for (int y = 0; y < gridScript.height; y++)
+        {
+            for (int x = 0; x < gridScript.width; x++)
+            {
+                if (gridScript.grid[x, y] != null)
+                {
+                    Destroy(gridScript.grid[x, y].gameObject);
+                    gridScript.grid[x, y] = null;
+                }
+            }
+        }
+
+        if (currentTetromino != null)
+        {
+            Destroy(currentTetromino);
+        }
+
+        isGameOver = false;
+        isGamePaused = false;
+        passedTime = 0;
+
+        if (gameOverPanel != null)
+        {
+            gameOverPanel.SetActive(false);
+        }
+
+        SpawnTetromino();
     }
 
     void UserInput()
@@ -59,6 +110,11 @@ public class GameManager : MonoBehaviour
     {
         int index = Random.Range(0, Tetrominos.Length);
         currentTetromino = Instantiate(Tetrominos[index], new Vector3(5, 18, 0), Quaternion.identity);
+        
+        if (!IsValidPosition())
+        {
+            GameOver();
+        }
     }
 
     void MoveTetromino(Vector3 direction)
@@ -84,5 +140,20 @@ public class GameManager : MonoBehaviour
     void CheckForLines()
     {
         GetComponent<GridScript>().CheckForLines();
+    }
+
+    void GameOver()
+    {
+        isGameOver = true;
+        Debug.Log("Game Over!"); 
+        if (gameOverPanel != null)
+        {
+            gameOverPanel.SetActive(true);
+            Debug.Log("Game Over Panel activated");
+        }
+        else
+        {
+            Debug.LogError("Game Over Panel is NULL! Please assign it in Inspector");
+        }
     }
 }
