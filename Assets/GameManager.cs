@@ -1,14 +1,18 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
 
 public class GameManager : MonoBehaviour
 {
     public GameObject[] Tetrominos;
     public float movementFrequency = 0.8f;
     public GameObject gameOverPanel; 
+    public TMP_Text timerText;
     
     private float passedTime = 0;
+    private float gameTime = 0;
     private GameObject currentTetromino;
     private bool isGamePaused = true;
     private bool isGameOver = false;
@@ -19,11 +23,16 @@ public class GameManager : MonoBehaviour
         {
             gameOverPanel.SetActive(false);
         }
+        
+        UpdateTimerDisplay();
     }
 
     void Update()
     {
         if (isGamePaused || isGameOver) return;
+
+        gameTime += Time.deltaTime;
+        UpdateTimerDisplay();
 
         passedTime += Time.deltaTime;
         if (passedTime >= movementFrequency)
@@ -32,6 +41,16 @@ public class GameManager : MonoBehaviour
             MoveTetromino(Vector3.down);
         }
         UserInput();
+    }
+
+    void UpdateTimerDisplay()
+    {
+        if (timerText != null)
+        {
+            int minutes = Mathf.FloorToInt(gameTime / 60f);
+            int seconds = Mathf.FloorToInt(gameTime % 60f);
+            timerText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
+        }
     }
 
     public void PauseGame()
@@ -43,6 +62,8 @@ public class GameManager : MonoBehaviour
     {
         isGamePaused = false;
         isGameOver = false;
+        gameTime = 0;
+        UpdateTimerDisplay();
         SpawnTetromino();
     }
 
@@ -69,6 +90,8 @@ public class GameManager : MonoBehaviour
         isGameOver = false;
         isGamePaused = false;
         passedTime = 0;
+        gameTime = 0;
+        UpdateTimerDisplay();
 
         if (gameOverPanel != null)
         {
@@ -145,7 +168,7 @@ public class GameManager : MonoBehaviour
     void GameOver()
     {
         isGameOver = true;
-        Debug.Log("Game Over!"); 
+        Debug.Log("Game Over! Time: " + timerText.text); 
         if (gameOverPanel != null)
         {
             gameOverPanel.SetActive(true);
